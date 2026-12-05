@@ -20,7 +20,8 @@ section summarises it and is corrected from it when the two disagree.
 A person can start a session, get a virtual gamepad over another application, arrange every control
 by dragging or by typing numbers, keep separate landscape and portrait arrangements, tune stick and
 trigger feel, and prove every control end to end on a test screen. **They cannot launch a game from
-Kestrel** — there is no home screen, no discovery and no launcher, and that is the gap.
+Kestrel** — a home page and navigation exist as of `0.0.45-dev` (unverified on the device), but there
+is no discovery and no launcher, and that is the gap.
 
 Phase 0 passed on the reference device — a Xiaomi Redmi Note 13 5G on HyperOS 3.0.3, Android 15 —
 and `ADR-INPUT-001` is Accepted, scoped to that device. The evidence is in `docs/phase0/results/`.
@@ -33,12 +34,20 @@ What exists:
 - A Gradle build: `settings.gradle.kts`, `build.gradle.kts`, `gradle.properties`, the wrapper, and
   `gradle/libs.versions.toml` as the single place versions are declared. CI is
   `.github/workflows/build.yml` — it builds, lints, tests, and attaches both APKs to the run.
-- Three Gradle modules. `:app` carries the activity plus `feature/` (`editor`, `testground`),
-  `platform/` (`display`, `input`, `overlay`, `session`, `settings`, `shizuku`, `storage`) and the
-  diagnostics screen, as **packages** rather than separate modules — see `CRIT-3`. `:core` is plain
-  Kotlin/JVM and holds `common`, `configuration`, `diagnostics`, `input`, `layout`, `profile`,
-  `settings` and `storage`. `:tools:phase0` is the experimental feasibility harness.
-- **No `data/` module yet**, and no launcher, discovery or navigation of any kind.
+- The five Gradle modules `PROJECT_STRUCTURE.md` §26 recommends, each a boundary the compiler
+  checks (`CRIT-3`):
+  - `:core` — plain Kotlin/JVM: `common`, `configuration`, `diagnostics`, `input`, `layout`,
+    `profile`, `settings`, `storage`. Cannot see Android, Compose or Shizuku.
+  - `:data` — the built-in layouts, as resources. No code.
+  - `:platform` — `display`, `input`, `overlay`, `session`, `settings`, `shizuku`, `storage`, and the
+    manifest entries they need. **Shizuku is on this module's classpath and no other**, so a screen
+    calling it fails to compile.
+  - `:feature` — the screens and the theme: `feature/editor`, `feature/testground`, `diagnostics`,
+    `ui/theme`. Depends on `:platform`; `:platform` cannot depend on it.
+  - `:app` — the activity, the manifest, the resources.
+  Both walls were tested by writing a deliberate violation and watching it fail to compile.
+  `:tools:phase0` is the experimental feasibility harness.
+- No launcher or discovery yet.
 - **The phases in §6 have not been followed in order.** The layout editor and the controller engine
   ran ahead of the core application, because each build is tested on a real device and the parts
   that could be felt got built first. `docs/PROJECT_STATE.md` records the actual position.
@@ -57,7 +66,7 @@ domain type needs an Android API, it belongs in `platform/`.
 What an agent can actually verify here:
 
 ```bash
-./gradlew :core:test    # JVM only, no SDK needed — works in a bare container. 272 tests.
+./gradlew :core:test    # JVM only, no SDK needed — works in a bare container. 277 tests.
 ./gradlew build         # everything: compiles both modules, lints, tests. Needs the SDK.
 ```
 

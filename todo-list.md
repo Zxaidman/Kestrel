@@ -52,7 +52,7 @@ hardware.
 
 ---
 
-## State of the queue — build `0.0.44-dev`
+## State of the queue — build `0.0.45-dev`
 
 | Phase | Items |
 | --- | --- |
@@ -60,8 +60,8 @@ hardware.
 | `superseded` | `FEAT-13` |
 | `testing` | Build 1 — `FEAT-3`, `BUG-3`, `BUG-4`, `BUG-54`, `FEAT-67`, `FEAT-68` |
 | `testing` | `FEAT-69` design system — awaiting review |
-| `building` | — |
-| `pending` | `BUG-55`, `CRIT-1`–`CRIT-4`, `BUG-5`, `BUG-6`, `FEAT-1`, `FEAT-2`, `FEAT-4`–`FEAT-9`, `FEAT-30`, `FEAT-33`, `FEAT-38`–`FEAT-42`, `FEAT-45`, `FEAT-46` |
+| `testing` | Build 2 — `CRIT-3`, `CRIT-2`, `BUG-55`, `BUG-56`, `BUG-57` |
+| `pending` | `CRIT-1`, `CRIT-4`, `BUG-5`, `BUG-6`, `FEAT-1`, `FEAT-2`, `FEAT-4`–`FEAT-9`, `FEAT-30`, `FEAT-33`, `FEAT-38`–`FEAT-42`, `FEAT-45`, `FEAT-46` |
 
 ---
 
@@ -90,7 +90,7 @@ lost no future version can ever update an installed Kestrel.
 
 ### `CRIT-2` — A home screen, and navigation
 
-**Phase:** `pending`
+**Phase:** `testing` — Build 2, `0.0.45-dev`.
 
 **Why it blocks.** What opens today is a diagnostics harness: every developer control, every raw
 number, one long scroll. It was the right thing while the question was "does any of this work". It
@@ -105,11 +105,27 @@ build … hide unnecessary options from the homepage and good navigation setting
 
 **Ordered after** `FEAT-2` (test ground) at the project owner's request.
 
+**Built in `0.0.45-dev`, `Unverified` on the device:**
+
+- **Home** is what opens. Kestrel's name and one line about it; a status card — controller, Shizuku,
+  layout — each in plain words and green only when it is good; Start / Stop controller; and three
+  destinations: *Edit layout*, *Test ground*, *Settings*.
+- **Settings** holds the display preferences and the storage location, moved off the front page.
+- **Developer tools** is the old diagnostics page, unchanged, behind a quiet text button at the
+  foot of Home — a deliberate door, not a destination.
+- **Back** returns to the page before; only Home lets it leave Kestrel (`BUG-57`).
+- Setup still comes first while anything is outstanding, as before.
+
+**Not in it, on purpose:** discovery and launching (`FEAT-5`), profiles, skins. Home has room for
+them; adding them now would be building them against a screen that has not been judged yet. A list
+was used for the back stack rather than the Navigation library — three pages do not need a
+dependency.
+
 ---
 
 ### `CRIT-3` — Modular architecture, as `PROJECT_STRUCTURE.md` already describes it
 
-**Phase:** `pending`
+**Phase:** `testing` — Build 2, `0.0.45-dev`.
 
 **Why it blocks.** Every line of product code lives in `:app`. `PROJECT_STRUCTURE.md` has described
 `feature/`, `platform/` and `data/` modules since before any of it was written, and the gap between
@@ -125,6 +141,49 @@ is possible without the rest of the system noticing.
 
 **Ordered with** `CRIT-2`: doing the navigation first and the modules afterwards would mean moving
 the same code twice.
+
+**Built in Build 2, step 1 — the modules.** The five `PROJECT_STRUCTURE.md` §26 recommends and no
+more (§24 warns against a module per screen): `:core`, `:data`, `:platform`, `:feature`, `:app`.
+Files moved with `git mv`, packages unchanged, so history follows them. Two walls, each **tested by
+writing a deliberate violation and watching it fail to compile**:
+
+- a screen calling Shizuku → `Unresolved reference 'rikka'` — Shizuku is an `implementation`
+  dependency of `:platform` only, and its manifest entries moved with it;
+- platform code reaching a screen → `Unresolved reference 'ui'`.
+
+Two places crossed a wall and were fixed without changing behaviour: the session notification named
+`MainActivity` (it now looks up the app's own launcher component — the same explicit intent), and the
+diagnostics screen reached into the activity to apply display settings (the activity now watches the
+setting and applies it whenever it changes, from any screen).
+
+Checked beyond "it compiles": 277 core tests pass with the layouts now in `:data`; the built-in
+layout is inside the APK; the merged manifest has the service, Shizuku's provider and every
+permission, with the provider's authority on the application's id.
+
+**One alarm that was false, recorded so it is not raised again:** a search for Shizuku outside
+`platform/` matched `diagnostics/SetupScreen.kt` — the URL `https://shizuku.rikka.app/` in a link,
+not a call.
+
+**Built in Build 2, step 2 — the input backend behind an interface (`ADR-002`).**
+`core/input/InputBackend` in controller terms only; `platform/input/virtual/VirtualControllerInput`
+implements it with the uinput encoding moved out of `InputEngine` unchanged; the engine now shapes,
+coalesces and records, and knows nothing about kernel codes.
+
+**Done with no device in the loop, so the bar was "not one byte changed".** `WrittenBytesTest` was
+written against the engine *before* the seam — a fake shell records the exact text written for every
+kind of control — run green there, then run green again after with its expected values untouched.
+
+**Two more things the seam surfaced, both fixed:**
+- **A screen was passing raw Linux kernel codes** — the diagnostics screen's hold buttons were
+  `HoldButton("A", 304)`, which `CLAUDE.md` §5 forbids. Invisible until the engine stopped accepting
+  numbers; now they pass `GamepadControl.A` and so on.
+- **`BUG-56`**: the session kept an engine whose stream had failed to open.
+
+**One visible change, deliberate:** the "sent" trail in a diagnostic report records controls by name —
+`a down`, not `304 down` — and triggers as their shaped value without the kernel number. The engine
+no longer knows those numbers, and a report a person reads is clearer for it.
+
+**Phase:** `testing` once Build 2 ships — `CRIT-3` is complete in code; unverified on a device.
 
 ---
 
@@ -1140,7 +1199,7 @@ so it wants its own build.
 
 ### `BUG-55` — Signal colours chosen for a dark ground are used as text on a light one
 
-**Phase:** `pending`.
+**Phase:** `testing` — Build 2, `0.0.45-dev`.
 **Found by:** measuring every text-on-ground pair while writing the design system (`FEAT-69`). Nobody
 reported it; it was measured.
 
@@ -1165,6 +1224,77 @@ than quietly re-tinting the reference and leaving the code wrong.
 
 **Why the reference device did not show it:** the project owner uses a dark theme, where the floating
 block's amber reads well — and the test ground is one build old.
+
+**Fixing it found two more sites, and an error in the design system.** Searching the editor for every
+canvas colour used as text turned up:
+
+| Where | Pair | Contrast |
+| --- | --- | --- |
+| The size window's refusal message, **light** | fixed `#E0603A` on the window | **2.98 : 1** |
+| The settings sheet's window-share figure when crowded, **light** | fixed `#E0603A` on the sheet | **3.42 : 1** |
+
+The design system said refusals use the `error` token. **The code never did** — that was written from
+the token's name, not from the call site. Corrected by making the code do what the reference said.
+
+**Built.** Signal colours keep their meaning and change their value with the ground: `warningText()`,
+`provenText()` and `offscreenText()` in the theme give a darker value on a light surface and the
+original bright one elsewhere. The refusal uses `MaterialTheme.colorScheme.error`. Tile and pad-wheel
+labels take whichever of the theme's two inks reads better on the fill **as drawn** — composited over
+the surface — because no single ink works: dark ink fails on the dim partial tile in the dark themes.
+That choice is `Contrast` in `core/common`, pure and unit tested, including a test that the shipped
+pairing *fails*, so it cannot be quietly simplified back.
+
+| Where | Before | After, worst theme |
+| --- | --- | --- |
+| Warning line, light | 1.78 | 5.76 (`#7D5200` on the 6dp block) |
+| "Left to prove", light | 1.78 | 6.56 |
+| "Every control proven", light | 2.3 | 6.23 (`#256B3A`) |
+| Refusal, light | 2.98 | 5.43 (`error`) |
+| Window share when crowded, light | 3.42 | 5.71 (`#9C3B17` on an 8dp window) |
+| Tile labels, both dark themes | 1.90 – 2.62 | 5.07 – 7.70 |
+
+Every value measured against the most tinted ground it lands on, using Material's tonal-elevation
+formula — so it is a calculation, not a reading off the reference device's screen.
+
+---
+
+### `BUG-56` — A session reported its controls connected when the write path had failed
+
+**Phase:** `testing` — Build 2, `0.0.45-dev`.
+**Found by:** reading the session's start-up while cutting the input backend seam (`CRIT-3`). Never
+reported — it only shows when the stream fails to open, which the reference device has not done.
+
+```kotlin
+InputEngine(shell).also { if (!it.start(VirtualControllerBackend.STREAM)) null }
+```
+
+`also` discards its lambda's result, so the `null` goes nowhere and the engine is kept whether or not
+its stream opened. The session then tells the user *"On-screen controls are connected to it"* while
+every write fails with *"The stream is not open"*, and the branch written for exactly this case —
+*"Controller created, but the write path did not open"* — cannot be reached.
+
+**Fixed** by keeping the engine only if it started (`takeIf`), so the message the code already had for
+this case is the one shown. The only behaviour that changes is the failure path.
+
+---
+
+### `BUG-57` — Back leaves Kestrel instead of going back, and can skip the unsaved-edits dialog
+
+**Phase:** `testing` — Build 2, `0.0.45-dev`, with `CRIT-2`.
+**Found by:** reading the activity while adding navigation. **Reasoned, not measured.**
+
+Nothing in Kestrel handled the system Back gesture. From the editor or the test ground, Back leaves the
+application rather than returning to where the user came from. What that costs depends on the
+platform version:
+
+- **Android 12 and later** move a root activity to the background on Back rather than ending it, so
+  the editor is still there on return. A nuisance, not a loss. The reference device is Android 15.
+- **Android 10 and 11**, which `ADR-004` supports, end the activity — and **unsaved layout edits go
+  with it, without the "Leave without saving?" dialog** the Exit button shows.
+
+**Fixed** by handling Back everywhere it means something: the editor routes it through the same
+leave check as its Exit button, the test ground closes, and every other page returns to the one before
+it. Only the home page lets Back leave Kestrel.
 
 ---
 

@@ -13,6 +13,86 @@ The format is inspired by [Keep a Changelog](https://keepachangelog.com/). Seman
 
 ## [Unreleased]
 
+### `0.0.45-dev` — A front door: home, settings, and Back that goes back (`CRIT-2`, `BUG-57`)
+
+What opens is now a home page rather than the diagnostics harness: what Kestrel is, whether the
+controller, Shizuku and the layout are ready, a Start / Stop button, and three destinations — edit
+layout, test ground, settings. Display and storage preferences moved to Settings. The harness is
+unchanged, one quiet text button away, under *Developer tools*.
+
+`BUG-57`: nothing handled the system Back gesture. On Android 10 and 11, which `ADR-004` supports,
+Back from the editor ended the activity and **lost unsaved edits without the dialog** the Exit button
+shows. Back now goes through that same check in the editor, closes the test ground, and pops every
+other page; only Home lets it leave. **Reasoned from the platform's documented Back behaviour, not
+reproduced** — the reference device is Android 15, where Back only backgrounds the activity.
+
+**Verified:** `./gradlew build` passes with the SDK installed — five modules, lint, 277 `:core` tests
+and `WrittenBytesTest`. **Not verified:** any of it on a device. The pages are new code that only a
+hand has judged before, and none has judged these.
+
+
+### `0.0.45-dev` — The input backend behind an interface (`CRIT-3`, part two)
+
+`ADR-002` said input sits behind a backend interface; in code, the engine took a Shizuku binder and
+wrote kernel event codes itself. Now `InputBackend` in `:core` speaks controller terms only, the
+virtual controller implements it in `:platform`, and the engine shapes, coalesces and records without
+knowing what a uinput stream is.
+
+**This is the highest-risk code in the project and it was refactored with no device in the loop**, so
+the bar was not "it compiles" but "not one byte changed". `WrittenBytesTest` records the exact text
+written for every kind of control through a fake shell. It was written and run green against the old
+engine first, then run green against the new one with its expected values untouched.
+
+**The seam surfaced two faults.** The diagnostics screen's hold buttons passed raw Linux kernel codes
+(`304` for A) — invisible until the engine stopped accepting numbers. And `BUG-56`: the session kept an
+engine whose stream had failed to open, because `.also { if (!started) null }` discards its result —
+so the user was told the controls were connected while every write failed.
+
+**Changed on purpose:** a diagnostic report's "sent" trail names controls (`a down`) rather than kernel
+codes (`304 down`). **Warning:** byte-identical output is proven on the JVM; the path has not been run on
+a device since.
+
+### `0.0.45-dev` — Five modules, and the walls are real (`CRIT-3`, part one)
+
+Every line of product code lived in `:app`, and `PROJECT_STRUCTURE.md` had described `feature/`,
+`platform/` and `data/` since before any of it was written. The tree now matches: `:core`, `:data`,
+`:platform`, `:feature`, `:app` — the five §26 recommends, and no more.
+
+**The point is two boundaries the compiler enforces**, tested by writing a deliberate violation of
+each and watching it fail: a screen cannot call Shizuku (it is on `:platform`'s classpath only, and its
+manifest entries moved with it), and platform code cannot reach a screen.
+
+Two places crossed a wall and were fixed with no change in behaviour: the session notification no
+longer names the activity class, and the diagnostics screen no longer reaches into the activity to
+apply display settings — the activity watches the setting instead.
+
+Checked past "it compiles": the 277 core tests pass with the built-in layouts moved to `:data`, the
+layout is inside the APK, and the merged manifest carries the service, Shizuku's provider and every
+permission. **Unverified on a device** — a module split that compiles and packages correctly has
+still not been run.
+
+### `0.0.45-dev` — `BUG-55`: signal colours readable on every ground
+
+The amber, green and orange that mean "look at this", "proven" and "too far" were chosen for the
+editor canvas, which is always dark, and then reused as text on the application's surface, which
+follows the theme. Measured while the design system was being written: amber warning text was
+**1.78 : 1** on the light theme and the test ground's tile labels **1.90 to 2.62 : 1** in both dark
+themes, against a floor of 4.5.
+
+**Fixing it found two more sites** — the size window's refusal message (2.98 : 1) and the window-share
+figure in settings (3.42 : 1) — **and an error in the published design system**, which said refusals
+use the `error` token. The code never had. The reference was written from a token's name rather than
+from the call site; the code now does what the reference said.
+
+A signal now keeps its meaning and changes its value with the ground: a darker amber, green and orange
+on a light surface, the original bright ones on dark surfaces and the canvas. Tile labels choose
+whichever of the theme's two inks reads better on the fill as actually drawn — no single ink passes,
+because a dim partial tile needs light ink where a bright proven one needs dark. That choice is pure
+code in `:core`, unit tested, with a test that asserts the shipped pairing fails.
+
+Every value is at least 5.07 : 1 on the most tinted ground it lands on. **Warning:** those grounds are
+calculated from Material's tonal-elevation formula, not read off a screen. Unverified on a device.
+
 ### Design system — Kestrel's visual language, written down
 
 Kestrel's design system is published at https://claude.ai/artifact/7Gon69W2hBG8XwfYAiWLsD, built from the Android code at `main@7b74b78`. It
