@@ -2,8 +2,6 @@ package io.github.zxaidman.kestrel.feature.testground
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -342,11 +339,11 @@ private fun ControllerSilhouette(
         // Grip Seam Lines
         val leftSeam = Path().apply {
             moveTo(24f * sx, 178f * sy)
-            quadraticTo(55f * sx, 188f * sy, 86f * sx, 210f * sy)
+            cubicTo(45f * sx, 185f * sy, 68f * sx, 196f * sy, 86f * sx, 210f * sy)
         }
         val rightSeam = Path().apply {
             moveTo(336f * sx, 178f * sy)
-            quadraticTo(305f * sx, 188f * sy, 274f * sx, 210f * sy)
+            cubicTo(315f * sx, 185f * sy, 292f * sx, 196f * sy, 274f * sx, 210f * sy)
         }
         drawPath(leftSeam, color = signals.border, style = Stroke(width = 1.8f * sx, cap = StrokeCap.Round))
         drawPath(rightSeam, color = signals.border, style = Stroke(width = 1.8f * sx, cap = StrokeCap.Round))

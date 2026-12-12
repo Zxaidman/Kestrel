@@ -1,7 +1,6 @@
 package io.github.zxaidman.kestrel.feature.home
 
 import android.content.res.Configuration
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
@@ -412,14 +410,15 @@ private fun PadTab(onEditLayout: () -> Unit) {
             initiallyExpanded = true,
         ) {
             Slider(
-                value = settings.controlScale,
+                value = settings.controlScale.toFloat(),
                 onValueChange = { value ->
-                    val clamped = value.coerceIn(KestrelSettings.MIN_CONTROL_SCALE, KestrelSettings.MAX_CONTROL_SCALE)
+                    val clamped = value.toDouble().coerceIn(KestrelSettings.MIN_CONTROL_SCALE, KestrelSettings.MAX_CONTROL_SCALE)
                     AppSettings.update { it.copy(controlScale = clamped) }
-                    SessionState.overlay?.updateScale(clamped)
+                    SessionState.controlScale.value = clamped.toFloat()
+                    SessionState.overlay?.resize(clamped.toFloat())
                 },
                 onValueChangeFinished = { AppSettings.persist(context) },
-                valueRange = KestrelSettings.MIN_CONTROL_SCALE..KestrelSettings.MAX_CONTROL_SCALE,
+                valueRange = KestrelSettings.MIN_CONTROL_SCALE.toFloat()..KestrelSettings.MAX_CONTROL_SCALE.toFloat(),
             )
             KButton(onClick = onEditLayout, modifier = Modifier.fillMaxWidth()) {
                 Text("Open Layout Editor")
@@ -428,7 +427,7 @@ private fun PadTab(onEditLayout: () -> Unit) {
 
         KCollapsibleCard(
             title = "Idle Fade & Hide",
-            tagText = "${settings.idle.fadeAfterSeconds}s → ${settings.idle.hideAfterSeconds}s",
+            tagText = "${settings.idle.controlsFadeSeconds}s → ${settings.idle.controlsHideSeconds}s",
             tagTone = KTagTone.NEUTRAL,
             initiallyExpanded = false,
         ) {
@@ -439,15 +438,15 @@ private fun PadTab(onEditLayout: () -> Unit) {
             ) {
                 Text("Auto-fade inactive pad", style = MaterialTheme.typography.bodyMedium)
                 Switch(
-                    checked = settings.idle.fadeControls,
+                    checked = settings.idle.controlsEnabled,
                     onCheckedChange = { checked ->
-                        AppSettings.update { it.copy(idle = it.idle.copy(fadeControls = checked)) }
+                        AppSettings.update { it.copy(idle = it.idle.copy(controlsEnabled = checked)) }
                         AppSettings.persist(context)
                     },
                 )
             }
             Text(
-                text = "Fade after ${settings.idle.fadeAfterSeconds}s · Hide after ${settings.idle.hideAfterSeconds}s",
+                text = "Fade after ${settings.idle.controlsFadeSeconds}s · Hide after ${settings.idle.controlsHideSeconds}s",
                 style = MaterialTheme.typography.labelSmall,
                 fontFamily = FontFamily.Monospace,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
