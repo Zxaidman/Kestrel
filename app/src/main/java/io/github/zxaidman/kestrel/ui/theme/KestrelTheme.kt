@@ -7,11 +7,14 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
@@ -19,86 +22,142 @@ import androidx.compose.ui.unit.dp
 import io.github.zxaidman.kestrel.core.settings.AppTheme
 
 /**
- * One palette, three surfaces, and a rule about which is used when.
+ * Unified Slate & Cyan token system across Light, Dark Grey, and AMOLED True Black.
  *
- * The application is built from Material 3 already, so a colour scheme is the whole of the change:
- * every screen, dialog, sheet, chip and button follows it at once, and nothing has to be repainted
- * by hand. What this is *not* is a redesign — the home page is still a developer's diagnostics
- * screen, and painting it does not make it a product. That is `CRIT-2`.
- *
- * **The accent is the same in all three.** A slate blue, chosen because it stays legible on white,
- * on grey and on black without becoming three different products; the schemes differ in what they
- * are painted on, not in what they are.
- *
- * **Three ways to be dark, because they are not the same thing on this hardware.** Grey dark is the
- * ordinary Material dark surface, where an unlit pixel is still a lit grey pixel. AMOLED dark is
- * true black, so on an OLED panel those pixels are actually off — a difference in what the screen
- * draws and what it costs to draw it, which on a handheld being held for hours is worth offering.
- *
- * **The overlay keeps its own palette, deliberately.** A pad is drawn over somebody else's
- * application and has to be legible on a white page and a black one both, so its colours answer to
- * that rather than to this. A pad that followed the application's theme would be invisible half the
- * time — see the note on the palette in `ControllerOverlay`.
+ * Every signal pair (proven, partial, held, error) provides both a solid fill + high-contrast ink
+ * (`>= 4.5:1`) for tiles/badges and a ground-tuned text color for labels on the page surface,
+ * resolving `BUG-55` across all three themes.
  */
-private val ACCENT = Color(0xFF5B6CC4)
-private val ACCENT_DARK = Color(0xFF9AA6EE)
-private val WARNING = Color(0xFFB3261E)
-private val WARNING_DARK = Color(0xFFE0603A)
+@Immutable
+public data class KestrelSignalColors(
+    val accent: Color,
+    val onAccent: Color,
+    val accentSoft: Color,
+    val proven: Color,
+    val onProven: Color,
+    val provenSoft: Color,
+    val provenText: Color,
+    val partial: Color,
+    val onPartial: Color,
+    val partialSoft: Color,
+    val partialText: Color,
+    val held: Color,
+    val onHeld: Color,
+    val error: Color,
+    val onError: Color,
+    val errorText: Color,
+    val surface1: Color,
+    val surface2: Color,
+    val surface3: Color,
+    val border: Color,
+)
+
+private val DARK_SIGNALS = KestrelSignalColors(
+    accent = Color(0xFF38BDF8),
+    onAccent = Color(0xFF061A26),
+    accentSoft = Color(0x2438BDF8),
+    proven = Color(0xFF34D399),
+    onProven = Color(0xFF05261A),
+    provenSoft = Color(0x2434D399),
+    provenText = Color(0xFF34D399),
+    partial = Color(0xFFFBBF24),
+    onPartial = Color(0xFF291B00),
+    partialSoft = Color(0x24FBBF24),
+    partialText = Color(0xFFFBBF24),
+    held = Color(0xFF818CF8),
+    onHeld = Color(0xFF0F1238),
+    error = Color(0xFFF87171),
+    onError = Color(0xFF2B0707),
+    errorText = Color(0xFFFCA5A5),
+    surface1 = Color(0xFF151821),
+    surface2 = Color(0xFF1D212D),
+    surface3 = Color(0xFF262B3A),
+    border = Color(0xFF2A3042),
+)
+
+private val AMOLED_SIGNALS = DARK_SIGNALS.copy(
+    onAccent = Color(0xFF051622),
+    onProven = Color(0xFF042117),
+    onPartial = Color(0xFF261900),
+    onHeld = Color(0xFF0D1033),
+    surface1 = Color(0xFF0B0D11),
+    surface2 = Color(0xFF12151C),
+    surface3 = Color(0xFF1B202B),
+    border = Color(0xFF222736),
+)
+
+private val LIGHT_SIGNALS = KestrelSignalColors(
+    accent = Color(0xFF0284C7),
+    onAccent = Color.White,
+    accentSoft = Color(0x1A0284C7),
+    proven = Color(0xFF15803D),
+    onProven = Color.White,
+    provenSoft = Color(0x1A15803D),
+    provenText = Color(0xFF166534),
+    partial = Color(0xFFB45309),
+    onPartial = Color.White,
+    partialSoft = Color(0x1AB45309),
+    partialText = Color(0xFF92400E),
+    held = Color(0xFF4338CA),
+    onHeld = Color.White,
+    error = Color(0xFFB91C1C),
+    onError = Color.White,
+    errorText = Color(0xFF991B1B),
+    surface1 = Color.White,
+    surface2 = Color(0xFFEEF1F6),
+    surface3 = Color(0xFFE2E6EF),
+    border = Color(0xFFD5DBE6),
+)
+
+public val LocalKestrelSignals: androidx.compose.runtime.ProvidableCompositionLocal<KestrelSignalColors> =
+    staticCompositionLocalOf { DARK_SIGNALS }
 
 private val LIGHT: ColorScheme = lightColorScheme(
-    primary = ACCENT,
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFE0E3F8),
-    onPrimaryContainer = Color(0xFF141A44),
-    secondary = Color(0xFF585E72),
+    primary = LIGHT_SIGNALS.accent,
+    onPrimary = LIGHT_SIGNALS.onAccent,
+    primaryContainer = Color(0xFFE0F2FE),
+    onPrimaryContainer = Color(0xFF07314A),
+    secondary = Color(0xFF4B5565),
     onSecondary = Color.White,
-    background = Color(0xFFFBFAFE),
-    onBackground = Color(0xFF1A1B21),
-    surface = Color(0xFFFBFAFE),
-    onSurface = Color(0xFF1A1B21),
-    surfaceVariant = Color(0xFFE2E1EC),
-    onSurfaceVariant = Color(0xFF45464F),
-    outline = Color(0xFF767680),
-    error = WARNING,
-    onError = Color.White,
+    background = Color(0xFFF5F7FA),
+    onBackground = Color(0xFF111827),
+    surface = LIGHT_SIGNALS.surface1,
+    onSurface = Color(0xFF111827),
+    surfaceVariant = LIGHT_SIGNALS.surface2,
+    onSurfaceVariant = Color(0xFF4B5565),
+    outline = LIGHT_SIGNALS.border,
+    error = LIGHT_SIGNALS.error,
+    onError = LIGHT_SIGNALS.onError,
 )
 
 private val DARK_GREY: ColorScheme = darkColorScheme(
-    primary = ACCENT_DARK,
-    onPrimary = Color(0xFF1D2456),
-    primaryContainer = Color(0xFF343B6E),
-    onPrimaryContainer = Color(0xFFE0E3F8),
-    secondary = Color(0xFFC1C5DD),
-    onSecondary = Color(0xFF2A3042),
-    background = Color(0xFF131318),
-    onBackground = Color(0xFFE4E1E9),
-    surface = Color(0xFF131318),
-    onSurface = Color(0xFFE4E1E9),
-    surfaceVariant = Color(0xFF45464F),
-    onSurfaceVariant = Color(0xFFC6C5D0),
-    outline = Color(0xFF90909A),
-    error = WARNING_DARK,
-    onError = Color(0xFF3B1006),
+    primary = DARK_SIGNALS.accent,
+    onPrimary = DARK_SIGNALS.onAccent,
+    primaryContainer = Color(0xFF0C4A6E),
+    onPrimaryContainer = Color(0xFFE0F2FE),
+    secondary = Color(0xFF98A2B3),
+    onSecondary = Color(0xFF151821),
+    background = Color(0xFF0D0F14),
+    onBackground = Color(0xFFF0F3F8),
+    surface = DARK_SIGNALS.surface1,
+    onSurface = Color(0xFFF0F3F8),
+    surfaceVariant = DARK_SIGNALS.surface2,
+    onSurfaceVariant = Color(0xFF98A2B3),
+    outline = DARK_SIGNALS.border,
+    error = DARK_SIGNALS.error,
+    onError = DARK_SIGNALS.onError,
 )
 
-/**
- * True black, and it has to be true black everywhere it shows.
- *
- * Material draws elevation as a tint over the surface, so a dialog on a black background comes out
- * dark grey unless the container colours are set as well — which would make this "black background,
- * grey everything" rather than an AMOLED scheme. The containers are dark rather than black, because
- * a sheet that is exactly the colour of the page behind it has no edge at all.
- */
 private val DARK_BLACK: ColorScheme = DARK_GREY.copy(
     background = Color.Black,
-    surface = Color.Black,
-    surfaceVariant = Color(0xFF1C1C21),
+    surface = AMOLED_SIGNALS.surface1,
+    surfaceVariant = AMOLED_SIGNALS.surface2,
     surfaceContainerLowest = Color.Black,
-    surfaceContainerLow = Color(0xFF0B0B0E),
-    surfaceContainer = Color(0xFF121216),
-    surfaceContainerHigh = Color(0xFF17171C),
-    surfaceContainerHighest = Color(0xFF1E1E24),
-    outline = Color(0xFF7C7C86),
+    surfaceContainerLow = AMOLED_SIGNALS.surface1,
+    surfaceContainer = AMOLED_SIGNALS.surface2,
+    surfaceContainerHigh = AMOLED_SIGNALS.surface3,
+    surfaceContainerHighest = Color(0xFF222736),
+    outline = AMOLED_SIGNALS.border,
 )
 
 /** Whether the chosen theme paints on a dark ground, which the system bars need to know. */
@@ -108,14 +167,8 @@ public fun isDark(theme: AppTheme, systemIsDark: Boolean): Boolean = when (theme
     AppTheme.DARK -> true
 }
 
-/**
- * The corner a button is drawn with.
- *
- * Material 3 draws a filled button as a capsule and the theme cannot say otherwise — the token maps
- * to a full corner whatever `Shapes` holds. So the buttons are wrapped instead, and this is the one
- * number that decides the corner for all of them.
- */
 public val BUTTON_CORNER: Dp = 12.dp
+public val CARD_CORNER: Dp = 16.dp
 
 @Composable
 public fun KButton(
@@ -160,5 +213,12 @@ public fun KestrelTheme(theme: AppTheme, trueBlack: Boolean, content: @Composabl
         trueBlack -> DARK_BLACK
         else -> DARK_GREY
     }
-    MaterialTheme(colorScheme = scheme, content = content)
+    val signals = when {
+        !dark -> LIGHT_SIGNALS
+        trueBlack -> AMOLED_SIGNALS
+        else -> DARK_SIGNALS
+    }
+    CompositionLocalProvider(LocalKestrelSignals provides signals) {
+        MaterialTheme(colorScheme = scheme, content = content)
+    }
 }

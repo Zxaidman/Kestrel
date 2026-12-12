@@ -243,10 +243,7 @@ class MainActivity : ComponentActivity() {
                                     else -> WindowInsets.displayCutout
                                 }
                             )
-                            // Horizontal only. Vertical padding on a full-screen page sits outside
-                            // the scrolling area, so it is a permanent white band rather than a
-                            // margin that scrolls away with the content.
-                            .padding(horizontal = 12.dp),
+                            .padding(horizontal = 0.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         // Every one of these is a fact about the phone that can change from
@@ -278,12 +275,12 @@ class MainActivity : ComponentActivity() {
                                 onFolder = ::chooseFolder,
                             )
                         } else {
-                            InputPreviewScreen(
-                                state = preview,
-                                onSave = ::saveReport,
-                                onShare = ::shareReport,
+                            io.github.zxaidman.kestrel.feature.home.KestrelShell(
+                                previewState = preview,
+                                testGroundState = ground,
+                                onSaveReport = ::saveReport,
+                                onShareReport = ::shareReport,
                                 onEditLayout = { editing = openLayoutForEditing() },
-                                onTestGround = { proving = true },
                             )
                         }
                     }
